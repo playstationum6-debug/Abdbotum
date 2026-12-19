@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ABD·BOT — Sinyal Paneli</title>
+<script src="https://unpkg.com/lightweight-charts@4.1.0/dist/lightweight-charts.standalone.production.js"></script>
+<style>
+  :root{
+    --bg:#050a11;
+    --card:#0f172a;
+    --neon:#00ff88;
+    --muted:#64748b;
+    --danger:#ef4444;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    background:var(--bg);
+    color:#e2e8f0;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    line-height:1.5;
+    padding:12px;
+  }
+  .header{
+    display:flex;align-items:center;justify-content:space-between;
+    margin-bottom:14px;flex-wrap:wrap;gap:8px;
+  }
+  .badge{
+    background:rgba(0,255,136,0.1);
+    color:var(--neon);
+    border:1px solid var(--neon);
+    padding:4px 10px;border-radius:999px;font-size:12px;
+  }
+  .card{
+    background:var(--card);
+    border:1px solid #1e293b;
+    border-radius:14px;
+    padding:14px;
+    margin-bottom:12px;
+    box-shadow:0 8px 24px rgba(0,0,0,0.35);
+  }
+  .card h2{color:var(--neon);font-size:16px;margin-bottom:8px;display:flex;align-items:center;gap:8px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+  .stat{background:#0b121c;border:1px solid #1e293b;border-radius:10px;padding:10px}
+  .stat .val{font-size:20px;font-weight:700;color:#fff}
+  .stat .lbl{font-size:12px;color:var(--muted)}
+  #chart{height:320px;width:100%;background:#050a11;border-radius:10px;margin-bottom:10px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{text-align:left;color:var(--muted);font-size:11px;padding:6px 4px;border-bottom:1px solid #1e293b}
+  td{padding:7px 4px;border-bottom:1px solid #1e293b;color:#cbd5e1}
+  tr:hover td{background:#0f172a}
+  .buy{color:var(--neon)}
+  .stop{color:var(--danger)}
+  .miniapp-note{font-size:11px;color:var(--muted);margin-top:8px}
+  @media(max-width:480px){
+    .header{flex-direction:column;align-items:flex-start}
+    .grid{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <div style="font-size:20px;font-weight:800;letter-spacing:2px">ABD·BOT</div>
+    <div style="font-size:12px;color:var(--muted)">Küçük hisse kırılım tarama · Sadece bildirim</div>
+  </div>
+  <span id="durum" class="badge">Yükleniyor…</span>
+</div>
+
+<div class="card">
+  <h2>📈 Canlı Grafik</h2>
+  <div id="chart"></div>
+  <div class="miniapp-note">Mini app yalnızca sahibine açıktır; kanal üyeleri erişemez.</div>
+</div>
+
+<div class="card">
+  <h2>📋 Son Sinyaller</h2>
+  <table id="tablo">
+    <thead><tr><th>Zaman</th><th>Hisse</th><th>Giriş</th><th>Stop</th><th>H1</th><th>H2</th><th>Durum</th></tr></thead>
+    <tbody></tbody>
+  </table>
+</div>
+
+<div class="grid">
+  <div class="stat"><div class="lbl">Tarama Aralığı</div><div class="val" id="valInterval">–</div></div>
+  <div class="stat"><div class="lbl">Mod</div><div class="val" id="valMod">–</div></div>
+  <div class="stat"><div class="lbl">Fiyat Filtresi</div><div class="val" id="valFiyat">–</div></div>
+  <div class="stat"><div class="lbl">Max Float</div><div class="val" id="valFloat">–</div></div>
+</div>
+
+<script>
+const chart = LightweightCharts.createChart(document.getElementById('chart'), {
+  layout: { background: { type: 'solid', color: '#050a11' }, textColor: '#e2e8f0' },
+  grid: { vertLines: { color: '#1e293b' }, horzLines: { color: '#1e293b' } },
+  width: document.body.clientWidth,
+  height: 320,
+});
+const candleSeries = chart.addCandlestickSeries({
+  upColor: '#00ff88',
+  downColor: '#ef4444',
+  borderVisible: false,
+  wickUpColor: '#00ff88',
+  wickDownColor: '#ef4444',
+});
+
+async function yukle(){
+  try{
+    const r = await fetch('/durum');
+    const d = await r.json();
+    document.getElementById('valInterval').textContent = d.scan_interval_sec + ' sn';
+    document.getElementById('valMod').textContent = d.bot_enabled ? 'LIVE' : 'PAPER / BİLDİRİM';
+    document.getElementById('valFiyat').textContent = d.min_price + ' – ' + d.max_price + ' $';
+    document.getElementById('valFloat').textContent = d.max_float_m + ' M';
+    document.getElementById('durum').textContent = d.bot_enabled ? 'LIVE' : 'PAPER';
+  }catch(e){console.error(e)}
+}
+
+yukle();
+setInterval(yukle, 30000);
+</script>
+
+</body>
+</html>
